@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { jobs } from '@/db/schema';
 import { runWorkflow } from '@/ai/run';
-import { currentUser, errorMessage, fail, readJson } from '@/lib/api';
+import { currentActor, errorMessage, fail, loginRequired, readJson, trialBlocked } from '@/lib/api';
 import { truncate } from '@/lib/format';
 import { ndjsonStream } from '@/lib/stream';
 
@@ -12,8 +12,10 @@ export const maxDuration = 300;
 
 /** Plan and run a multi-step job. Streams: job → step/plan/delta/tool* → done | error. */
 export async function POST(req: Request) {
-  const user = await currentUser();
-  if (!user) return fail('Not signed in.', 401);
+  const actor = await currentActor();
+  if (!actor) return fail('Not signed in.', 401);
+  if (await trialBlocked(actor)) return loginRequired();
+  const user = actor.user;
   const body = await readJson(req);
   const goal = typeof body.goal === 'string' ? body.goal.trim() : '';
   const documentIds = Array.isArray(body.documentIds)

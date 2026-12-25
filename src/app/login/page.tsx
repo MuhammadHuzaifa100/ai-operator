@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { LoginForm } from '@/components/LoginForm';
 import { getSessionUser } from '@/lib/auth';
@@ -11,17 +12,19 @@ const POINTS: [string, string][] = [
   ['04', 'One engine. Every model call is logged with its prompt version, cost and latency. Quality is measured, not claimed.'],
 ];
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ mode?: string }> }) {
   const user = await getSessionUser();
   if (user) redirect('/home');
+  const sp = await searchParams;
+  const initialMode = sp.mode === 'signup' ? 'signup' : 'signin';
 
   return (
     <main className="login-wrap">
       <div className="login-grid">
         <section className="login-hero">
-          <div className="brand">
+          <Link href="/" className="brand">
             <span className="dot" /> AI Operator
-          </div>
+          </Link>
           <h1>Hand in work. The AI does it.</h1>
           <p className="sub">
             One shared engine behind four job types. Upload a file, ask a question, or hand over a goal. Every answer
@@ -35,8 +38,13 @@ export default async function LoginPage() {
               </li>
             ))}
           </ul>
+          <div style={{ marginTop: 22 }}>
+            <Link href="/" className="btn-link">
+              ← Try it first without an account
+            </Link>
+          </div>
         </section>
-        <LoginForm />
+        <LoginForm initialMode={initialMode} />
       </div>
     </main>
   );

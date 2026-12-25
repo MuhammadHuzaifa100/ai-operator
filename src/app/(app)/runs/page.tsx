@@ -4,13 +4,14 @@ import { formatUsd } from '@/ai/cost';
 import { config } from '@/config';
 import { ErrorPanel } from '@/components/ErrorPanel';
 import { RefreshButton } from '@/components/RefreshButton';
+import { SignInNotice } from '@/components/SignInNotice';
 import { StatusBadge, TypeBadge } from '@/components/StatusBadge';
 import { Thumbs } from '@/components/Thumbs';
 import { getDb } from '@/db';
 import { feedback, jobs, runs, steps as stepsTable } from '@/db/schema';
 import { errorMessage } from '@/lib/api';
-import { getSessionUser } from '@/lib/auth';
 import { fmtDate, fmtMs, truncate } from '@/lib/format';
+import { getPageActor } from '@/lib/guest';
 
 export const dynamic = 'force-dynamic';
 
@@ -91,8 +92,9 @@ async function loadRuns(userId: string, jobFilter: string | null) {
 }
 
 export default async function RunsPage({ searchParams }: { searchParams: Promise<{ job?: string }> }) {
-  const user = await getSessionUser();
-  if (!user) return null;
+  const actor = await getPageActor().catch(() => null);
+  if (!actor) return <SignInNotice title="Run log" />;
+  const user = actor.user;
   const sp = await searchParams;
   const jobFilter = typeof sp.job === 'string' && sp.job.length > 0 ? sp.job : null;
 

@@ -1,16 +1,33 @@
-import { redirect } from 'next/navigation';
 import { TopBar } from '@/components/TopBar';
 import { config } from '@/config';
-import { getSessionUser } from '@/lib/auth';
+import { getPageActor, getTrialState } from '@/lib/guest';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const user = await getSessionUser();
-  if (!user) redirect('/login');
+  const actor = await getPageActor().catch((e) => {
+    console.error('[layout] could not load the visitor:', e);
+    return null;
+  });
+
+  let trial: { remaining: number; limit: number } | null = null;
+  if (actor?.isGuest) {
+    try {
+      const state = await getTrialState(actor.user.id);
+      trial = { remaining: state.remaining, limit: state.limit };
+    } catch (e) {
+      console.error('[layout] could not load the trial state:', e);
+    }
+  }
+
   return (
     <div className="shell">
-      <TopBar email={user.email} aiReady={Boolean(config.aiApiKey)} />
+      <TopBar
+        email={actor?.user.email ?? null}
+        isGuest={actor?.isGuest ?? true}
+        trial={trial}
+        aiReady={Boolean(config.aiApiKey)}
+      />
       <main className="wrap">{children}</main>
     </div>
   );

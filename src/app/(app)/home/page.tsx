@@ -5,13 +5,14 @@ import { CostChart } from '@/components/CostChart';
 import { ErrorPanel } from '@/components/ErrorPanel';
 import { NewJobMenu } from '@/components/NewJobMenu';
 import { RefreshButton } from '@/components/RefreshButton';
+import { SignInNotice } from '@/components/SignInNotice';
 import { StatusBadge, TypeBadge } from '@/components/StatusBadge';
 import { config } from '@/config';
 import { getDb } from '@/db';
 import { evals, jobs, runs, type EvalFailure } from '@/db/schema';
 import { errorMessage } from '@/lib/api';
-import { getSessionUser } from '@/lib/auth';
 import { fmtInt, timeAgo, truncate, utcDayKey } from '@/lib/format';
+import { getPageActor } from '@/lib/guest';
 
 export const dynamic = 'force-dynamic';
 
@@ -122,8 +123,9 @@ async function loadDashboard(userId: string) {
 }
 
 export default async function HomePage() {
-  const user = await getSessionUser();
-  if (!user) return null;
+  const actor = await getPageActor().catch(() => null);
+  if (!actor) return <SignInNotice title="Dashboard" />;
+  const user = actor.user;
 
   let d: Awaited<ReturnType<typeof loadDashboard>>;
   try {
@@ -136,6 +138,19 @@ export default async function HomePage() {
 
   return (
     <>
+      {actor.isGuest && (
+        <div className="banner" style={{ marginBottom: 18 }}>
+          <span>
+            You are trying AI Operator without an account. Your files and jobs stay in this browser until you log in.
+          </span>
+          <Link href="/login?mode=signup" className="btn btn-sm btn-primary" style={{ marginLeft: 'auto' }}>
+            Create free account
+          </Link>
+          <Link href="/login" className="btn btn-sm">
+            Log in
+          </Link>
+        </div>
+      )}
       <div className="hero">
         <div>
           <div className="label" style={{ marginBottom: 10 }}>

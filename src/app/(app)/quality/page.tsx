@@ -3,19 +3,21 @@ import { formatUsd } from '@/ai/cost';
 import { ErrorPanel } from '@/components/ErrorPanel';
 import { QualityRunner } from '@/components/quality/QualityRunner';
 import { RefreshButton } from '@/components/RefreshButton';
+import { SignInNotice } from '@/components/SignInNotice';
 import { config } from '@/config';
 import { getDb } from '@/db';
 import { evals, type EvalFailure } from '@/db/schema';
 import { loadExtractionSamples, loadQuestionSamples } from '@/evals/run';
 import { errorMessage } from '@/lib/api';
-import { getSessionUser } from '@/lib/auth';
 import { fmtDate, fmtMs } from '@/lib/format';
+import { getPageActor } from '@/lib/guest';
 
 export const dynamic = 'force-dynamic';
 
 export default async function QualityPage() {
-  const user = await getSessionUser();
-  if (!user) return null;
+  const actor = await getPageActor().catch(() => null);
+  if (!actor) return <SignInNotice title="Quality" />;
+  const user = actor.user;
 
   let evalRows: (typeof evals.$inferSelect)[];
   try {
@@ -110,7 +112,7 @@ export default async function QualityPage() {
           )}
         </section>
 
-        <QualityRunner />
+        <QualityRunner canRun={!actor.isGuest} />
       </div>
 
       <div className="grid grid-even">

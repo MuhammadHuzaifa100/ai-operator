@@ -2,16 +2,17 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import { checkUpload } from '@/ai/guard';
 import { getDb } from '@/db';
 import { chunks, documents } from '@/db/schema';
-import { currentUser, errorMessage, fail, ok } from '@/lib/api';
+import { currentActor, errorMessage, fail, loginRequired, ok, trialBlocked } from '@/lib/api';
 import { ingestDocument } from '@/ingest/pipeline';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** List the signed-in user's uploaded files (eval-only sample files are hidden). */
+/** List the user's uploaded files (eval-only sample files are hidden). Guests see their own files. */
 export async function GET() {
-  const user = await currentUser();
-  if (!user) return fail('Not signed in.', 401);
+  const actor = await currentActor();
+  if (!actor) return fail('Not signed in.', 401);
+  const user = actor.user;
   try {
     const rows = await getDb()
       .select({
@@ -44,8 +45,10 @@ export async function GET() {
 
 /** Upload one file: guard → parse → chunk → embed → store. */
 export async function POST(req: Request) {
-  const user = await currentUser();
-  if (!user) return fail('Not signed in.', 401);
+  const actor = await currentActor();
+  if (!actor) return fail('Not signed in.', 401);
+  if (await trialBlocked(actor)) return loginRequired();
+  const user = actor.user;
 
   let form: FormData | null = null;
   try {

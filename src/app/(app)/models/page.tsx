@@ -2,12 +2,13 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import { formatUsd, priceFor } from '@/ai/cost';
 import { ErrorPanel } from '@/components/ErrorPanel';
 import { RefreshButton } from '@/components/RefreshButton';
+import { SignInNotice } from '@/components/SignInNotice';
 import { config } from '@/config';
 import { getDb } from '@/db';
 import { runs } from '@/db/schema';
 import { errorMessage } from '@/lib/api';
-import { getSessionUser } from '@/lib/auth';
 import { fmtInt } from '@/lib/format';
+import { getPageActor } from '@/lib/guest';
 
 export const dynamic = 'force-dynamic';
 
@@ -77,8 +78,9 @@ const USAGE: { job: string; model: string; why: string }[] = [
 ];
 
 export default async function ModelsPage() {
-  const user = await getSessionUser();
-  if (!user) return null;
+  const actor = await getPageActor().catch(() => null);
+  if (!actor) return <SignInNotice title="Models" />;
+  const user = actor.user;
 
   let cards: ModelCard[];
   try {

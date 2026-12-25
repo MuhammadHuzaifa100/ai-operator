@@ -4,7 +4,7 @@ import { WorkflowView } from '@/components/workflow/WorkflowView';
 import { getDb } from '@/db';
 import { documents, jobs, runs, steps as stepsTable } from '@/db/schema';
 import { errorMessage } from '@/lib/api';
-import { getSessionUser } from '@/lib/auth';
+import { getPageActor } from '@/lib/guest';
 import type { DocLite } from '@/lib/ui-types';
 
 export const dynamic = 'force-dynamic';
@@ -32,8 +32,9 @@ export type PastWorkflowJob = {
 };
 
 export default async function WorkflowPage() {
-  const user = await getSessionUser();
-  if (!user) return null;
+  const actor = await getPageActor().catch(() => null);
+  if (!actor) return <WorkflowView documents={[]} past={[]} />;
+  const user = actor.user;
 
   try {
     const db = getDb();

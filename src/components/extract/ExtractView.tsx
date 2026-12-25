@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatUsd } from '@/ai/cost';
+import { LoginLinks } from '@/components/LoginLinks';
 import { RefreshButton } from '@/components/RefreshButton';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Thumbs } from '@/components/Thumbs';
@@ -84,7 +85,7 @@ export function ExtractView({
   const [docId, setDocId] = useState<string | null>(() => initialDocuments.find((d) => d.status === 'ready')?.id ?? null);
   const [busy, setBusy] = useState(false);
   const [busyLabel, setBusyLabel] = useState('');
-  const [error, setError] = useState<{ message: string; jobId?: string | null } | null>(null);
+  const [error, setError] = useState<{ message: string; jobId?: string | null; loginRequired?: boolean } | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -108,7 +109,11 @@ export function ExtractView({
       });
       const data = (await res.json().catch(() => ({}))) as ExtractResponse;
       if (!res.ok || !data.ok) {
-        setError({ message: data.error ?? `Extraction failed (status ${res.status}).`, jobId: data.jobId ?? null });
+        setError({
+          message: data.error ?? `Extraction failed (status ${res.status}).`,
+          jobId: data.jobId ?? null,
+          loginRequired: res.status === 401 || data.code === 'LOGIN_REQUIRED',
+        });
         return;
       }
       const label = schemas.find((s) => s.id === schema)?.label ?? schema;
@@ -152,7 +157,7 @@ export function ExtractView({
       fd.append('file', file);
       const res = await fetch('/api/documents', { method: 'POST', body: fd });
       if (!res.ok) {
-        setError({ message: await readError(res) });
+        setError({ message: await readError(res), loginRequired: res.status === 401 });
         setBusy(false);
         setBusyLabel('');
         return;
@@ -321,8 +326,9 @@ export function ExtractView({
           {error && (
             <div className="banner err" style={{ marginTop: 12 }} role="alert">
               <div>
-                <b>Could not extract this file.</b>
+                <b>{error.loginRequired ? 'Sign in to keep going.' : 'Could not extract this file.'}</b>
                 <div style={{ marginTop: 3 }}>{error.message}</div>
+                {error.loginRequired && <LoginLinks />}
                 {error.jobId && (
                   <div style={{ marginTop: 6 }}>
                     <Link className="btn-link" href={`/runs?job=${error.jobId}`}>

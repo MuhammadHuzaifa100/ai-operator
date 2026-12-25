@@ -52,6 +52,9 @@ export const config = {
   // --- Uploads ---
   maxFileBytes: 10 * 1024 * 1024,
 
+  // --- Guest mode (no account) ---
+  guestTrialLimit: envNum('GUEST_TRIAL_LIMIT', 30),
+
   // --- Cost ---
   dailyCapUsd: envNum('DAILY_COST_CAP_USD', 2),
   globalDailyCapUsd: envNum('GLOBAL_DAILY_COST_CAP_USD', 10),

@@ -57,10 +57,18 @@ Environment variables (`.env.example`):
 
 No keys are in the repo. `.env.local` is git-ignored.
 
+## Accounts and guest mode
+
+- The landing page at `/` shows the features with **Log in** and **Sign up** in the top-right corner. A visitor can use Ask, Extract and Workflow without an account.
+- Each guest gets a real `users` row (`guest-<uuid>@guest.local`, unusable password) plus an httpOnly cookie (`ao_guest`). Data is scoped by `user_id` exactly like a signed-in account.
+- A guest gets `GUEST_TRIAL_LIMIT` tries (default 30). One try = one uploaded file or one AI job. At the limit the API returns `401 LOGIN_REQUIRED` and the UI shows **Log in** / **Create free account** buttons.
+- Signing up or logging in moves the guest's files, jobs, runs and feedback to the account, then deletes the guest row. The 20-sample Quality test set needs a signed-in account.
+- Where the data lives (Neon Postgres): `users` (email + scrypt password hash, never plain text), `documents` (text + raw bytes), `jobs`, `steps`, `runs` (every model call with cost and latency), `feedback`, `evals`. The session cookie is HMAC-signed with `AUTH_SECRET`.
+
 ### Other scripts
 
 ```bash
-npm run test           # 90 unit tests (bun test)
+npm run test           # 94 unit tests (bun test)
 npm run typecheck      # tsc --noEmit
 npm run build          # production build
 npm run evals          # run the 20-sample test set from the CLI and print the score
@@ -127,7 +135,7 @@ Run it from the Quality page or with `npm run evals`. Each sample is a real job,
 | Check | Result |
 | --- | --- |
 | `tsc --noEmit` | passes |
-| `bun test` | 90 tests pass, 0 fail (parsing real PDFs, chunking, cost maths, schema validation, plan filtering, guard rules, CSV, eval matching, password hashing, rate limiting) |
+| `bun test` | 94 tests pass, 0 fail (parsing real PDFs, chunking, cost maths, schema validation, plan filtering, guard rules, CSV, eval matching, password hashing, rate limiting, guest trial) |
 | `next build` | passes |
 | Database migration on Neon Postgres 17 + pgvector | applied |
 | Quality score (20 samples) | **not measured yet** — no model key was configured in this environment. The number appears on the Quality page and in `npm run evals` output once `AI_API_KEY` (or a local Ollama endpoint) is set. |

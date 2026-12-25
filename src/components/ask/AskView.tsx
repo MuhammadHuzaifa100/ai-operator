@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatUsd } from '@/ai/cost';
+import { LoginLinks } from '@/components/LoginLinks';
 import { RefreshButton } from '@/components/RefreshButton';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Thumbs } from '@/components/Thumbs';
@@ -19,6 +20,7 @@ type Message = {
   runId: string | null;
   costUsd: number | null;
   error: string | null;
+  loginRequired?: boolean;
   pending: boolean;
   model: string | null;
   promptVersion: string | null;
@@ -63,6 +65,7 @@ export function AskView({
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
+  const [bannerLogin, setBannerLogin] = useState(false);
   const [selected, setSelected] = useState<CitationLite | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
@@ -80,12 +83,14 @@ export function AskView({
 
   async function upload(file: File) {
     setBanner(null);
+    setBannerLogin(false);
     setUploading(true);
     try {
       const fd = new FormData();
       fd.append('file', file);
       const res = await fetch('/api/documents', { method: 'POST', body: fd });
       if (!res.ok) {
+        setBannerLogin(res.status === 401);
         setBanner(await readError(res));
         return;
       }
@@ -132,7 +137,7 @@ export function AskView({
       });
       if (!res.ok) {
         const message = await readError(res);
-        patch((m) => ({ ...m, pending: false, error: message }));
+        patch((m) => ({ ...m, pending: false, error: message, loginRequired: res.status === 401 }));
         return;
       }
       await readNdjson<RunEventAsk>(res, (ev) => {
@@ -217,7 +222,10 @@ export function AskView({
 
           {banner && (
             <div className="banner err" style={{ marginBottom: 10 }}>
-              {banner}
+              <div>
+                {banner}
+                {bannerLogin && <LoginLinks />}
+              </div>
             </div>
           )}
 
@@ -289,7 +297,10 @@ export function AskView({
                     {m.pending && m.answer && <span className="muted">▍</span>}
                     {m.error && (
                       <div className="banner err" style={{ marginTop: 8 }}>
-                        {m.error}
+                        <div>
+                          {m.error}
+                          {m.loginRequired && <LoginLinks />}
+                        </div>
                       </div>
                     )}
                     {!m.pending && m.citations.length > 0 && (

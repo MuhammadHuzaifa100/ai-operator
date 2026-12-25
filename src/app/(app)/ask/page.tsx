@@ -4,14 +4,15 @@ import { ErrorPanel } from '@/components/ErrorPanel';
 import { getDb } from '@/db';
 import { chunks, documents, jobs } from '@/db/schema';
 import { errorMessage } from '@/lib/api';
-import { getSessionUser } from '@/lib/auth';
+import { getPageActor } from '@/lib/guest';
 import type { AskHistoryItem, AskResultLite, DocLite } from '@/lib/ui-types';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AskPage() {
-  const user = await getSessionUser();
-  if (!user) return null;
+  const actor = await getPageActor().catch(() => null);
+  if (!actor) return <AskView initialDocuments={[]} initialHistory={[]} />;
+  const user = actor.user;
 
   try {
     const db = getDb();

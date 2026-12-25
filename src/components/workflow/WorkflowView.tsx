@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatUsd } from '@/ai/cost';
+import { LoginLinks } from '@/components/LoginLinks';
 import { Markdown } from '@/components/Markdown';
 import { RefreshButton } from '@/components/RefreshButton';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -68,6 +69,7 @@ export function WorkflowView({ documents, past }: { documents: DocLite[]; past: 
   const [dropped, setDropped] = useState<{ title: string; tool: string; reason: string }[]>([]);
   const [final, setFinal] = useState<Final | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorLogin, setErrorLogin] = useState(false);
   const [viewPast, setViewPast] = useState<PastWorkflowJob | null>(null);
 
   useEffect(() => {
@@ -116,6 +118,7 @@ export function WorkflowView({ documents, past }: { documents: DocLite[]; past: 
     }
     setRunning(true);
     setError(null);
+    setErrorLogin(false);
     setFinal(null);
     setSteps([]);
     setDropped([]);
@@ -128,6 +131,7 @@ export function WorkflowView({ documents, past }: { documents: DocLite[]; past: 
         body: JSON.stringify({ goal: g, documentIds: [...selected] }),
       });
       if (!res.ok) {
+        setErrorLogin(res.status === 401);
         setError(await readError(res));
         setRunning(false);
         return;
@@ -284,7 +288,10 @@ export function WorkflowView({ documents, past }: { documents: DocLite[]; past: 
 
             {error && !showingPast && (
               <div className="banner err" style={{ marginBottom: 12 }} role="alert">
-                {error}
+                <div>
+                  {error}
+                  {errorLogin && <LoginLinks />}
+                </div>
               </div>
             )}
 

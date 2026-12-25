@@ -3,6 +3,7 @@ import { getDb } from '@/db';
 import { users } from '@/db/schema';
 import { errorMessage, fail, ok, readJson } from '@/lib/api';
 import { isValidEmail, setSessionCookie, verifyPassword } from '@/lib/auth';
+import { claimGuestData, clearGuestCookie, getGuestCookieForClaim } from '@/lib/guest';
 import { clientKey, rateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
@@ -26,6 +27,12 @@ export async function POST(req: Request) {
       return fail('Email or password is incorrect.', 401);
     }
     await setSessionCookie(user.id);
+    try {
+      await claimGuestData(await getGuestCookieForClaim(), user.id);
+    } catch (claimError) {
+      console.error('[auth] could not move guest data to the account:', claimError);
+    }
+    await clearGuestCookie();
     return ok({ ok: true, email: user.email });
   } catch (e) {
     return fail(errorMessage(e), 500);

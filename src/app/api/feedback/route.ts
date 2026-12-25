@@ -1,15 +1,16 @@
 import { and, eq } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { feedback, jobs, runs } from '@/db/schema';
-import { currentUser, errorMessage, fail, ok, readJson } from '@/lib/api';
+import { currentActor, errorMessage, fail, ok, readJson } from '@/lib/api';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** Thumbs up (1) / down (-1) on a run. Clicking the same thumb twice is harmless (upsert). */
 export async function POST(req: Request) {
-  const user = await currentUser();
-  if (!user) return fail('Not signed in.', 401);
+  const actor = await currentActor();
+  if (!actor) return fail('Not signed in.', 401);
+  const user = actor.user;
   const body = await readJson(req);
   const runId = typeof body.runId === 'string' ? body.runId : '';
   const rating = body.rating === 1 || body.rating === -1 ? body.rating : null;

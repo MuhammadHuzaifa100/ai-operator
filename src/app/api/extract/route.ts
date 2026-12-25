@@ -3,7 +3,7 @@ import { GuardError } from '@/ai/guard';
 import { isSchemaId, runExtraction } from '@/ai/extract';
 import { getDb } from '@/db';
 import { jobs, steps as stepsTable } from '@/db/schema';
-import { currentUser, errorMessage, fail, ok, readJson } from '@/lib/api';
+import { currentActor, errorMessage, fail, loginRequired, ok, readJson, trialBlocked } from '@/lib/api';
 import { eq } from 'drizzle-orm';
 
 export const runtime = 'nodejs';
@@ -12,8 +12,10 @@ export const maxDuration = 120;
 
 /** Extract strict JSON fields from one document. Never returns guessed values: a failed validation is an error. */
 export async function POST(req: Request) {
-  const user = await currentUser();
-  if (!user) return fail('Not signed in.', 401);
+  const actor = await currentActor();
+  if (!actor) return fail('Not signed in.', 401);
+  if (await trialBlocked(actor)) return loginRequired();
+  const user = actor.user;
   const body = await readJson(req);
   const documentId = typeof body.documentId === 'string' ? body.documentId : '';
   const schemaId = body.schema;

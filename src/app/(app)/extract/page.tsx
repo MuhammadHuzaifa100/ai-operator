@@ -5,14 +5,20 @@ import { ErrorPanel } from '@/components/ErrorPanel';
 import { getDb } from '@/db';
 import { chunks, documents } from '@/db/schema';
 import { errorMessage } from '@/lib/api';
-import { getSessionUser } from '@/lib/auth';
+import { getPageActor } from '@/lib/guest';
 import type { DocLite } from '@/lib/ui-types';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ExtractPage() {
-  const user = await getSessionUser();
-  if (!user) return null;
+  const schemas = SCHEMA_IDS.map((id) => ({
+    id,
+    label: EXTRACT_SCHEMAS[id].label,
+    description: EXTRACT_SCHEMAS[id].description,
+  }));
+  const actor = await getPageActor().catch(() => null);
+  if (!actor) return <ExtractView initialDocuments={[]} schemas={schemas} />;
+  const user = actor.user;
 
   try {
     const rows = await getDb()
@@ -40,12 +46,6 @@ export default async function ExtractPage() {
       error: d.error,
       chunkCount: Number(d.chunkCount),
       createdAt: d.createdAt.toISOString(),
-    }));
-
-    const schemas = SCHEMA_IDS.map((id) => ({
-      id,
-      label: EXTRACT_SCHEMAS[id].label,
-      description: EXTRACT_SCHEMAS[id].description,
     }));
 
     return <ExtractView initialDocuments={docs} schemas={schemas} />;

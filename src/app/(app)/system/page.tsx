@@ -1,13 +1,14 @@
 import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import { ErrorPanel } from '@/components/ErrorPanel';
 import { RefreshButton } from '@/components/RefreshButton';
+import { SignInNotice } from '@/components/SignInNotice';
 import { SystemView, type SystemNode } from '@/components/system/SystemView';
 import { config } from '@/config';
 import { getDb } from '@/db';
 import { chunks, documents, jobs, runs } from '@/db/schema';
 import { errorMessage } from '@/lib/api';
-import { getSessionUser } from '@/lib/auth';
 import { fmtInt } from '@/lib/format';
+import { getPageActor } from '@/lib/guest';
 
 export const dynamic = 'force-dynamic';
 
@@ -195,8 +196,9 @@ async function loadSystem(userId: string): Promise<{ nodes: SystemNode[]; runnin
 }
 
 export default async function SystemPage() {
-  const user = await getSessionUser();
-  if (!user) return null;
+  const actor = await getPageActor().catch(() => null);
+  if (!actor) return <SignInNotice title="System" />;
+  const user = actor.user;
 
   let data: { nodes: SystemNode[]; runningJobs: number };
   try {

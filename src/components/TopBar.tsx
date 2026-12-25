@@ -15,11 +15,22 @@ const NAV: [string, string][] = [
   ['/models', 'Models'],
 ];
 
-export function TopBar({ email, aiReady }: { email: string; aiReady: boolean }) {
+export function TopBar({
+  email,
+  isGuest,
+  trial,
+  aiReady,
+}: {
+  email: string | null;
+  isGuest: boolean;
+  trial: { remaining: number; limit: number } | null;
+  aiReady: boolean;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const initials = email.replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase() || 'AO';
+  const loggedIn = Boolean(email) && !isGuest;
+  const initials = loggedIn && email ? email.replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase() || 'AO' : 'AO';
 
   async function signOut() {
     if (busy) return;
@@ -35,7 +46,7 @@ export function TopBar({ email, aiReady }: { email: string; aiReady: boolean }) 
 
   return (
     <header className="top">
-      <Link href="/home" className="brand">
+      <Link href={loggedIn ? '/home' : '/'} className="brand">
         <span className="dot" /> AI Operator
       </Link>
       <nav>
@@ -53,12 +64,34 @@ export function TopBar({ email, aiReady }: { email: string; aiReady: boolean }) 
           <span className={`d${aiReady ? '' : ' off'}`} />
           {aiReady ? 'all systems live' : 'AI key missing'}
         </div>
-        <div className="avatar mono" title={email}>
-          {initials}
-        </div>
-        <button type="button" className="btn btn-sm btn-ghost" onClick={signOut} disabled={busy}>
-          {busy ? '…' : 'Sign out'}
-        </button>
+        {loggedIn ? (
+          <>
+            <div className="avatar mono" title={email ?? ''}>
+              {initials}
+            </div>
+            <button type="button" className="btn btn-sm btn-ghost" onClick={signOut} disabled={busy}>
+              {busy ? '…' : 'Sign out'}
+            </button>
+          </>
+        ) : (
+          <>
+            {trial && (
+              <div
+                className="pill"
+                title={`${trial.remaining} of ${trial.limit} free tries left without an account.`}
+              >
+                <span className={`d${trial.remaining > 0 ? '' : ' off'}`} />
+                {trial.remaining} free {trial.remaining === 1 ? 'try' : 'tries'} left
+              </div>
+            )}
+            <Link href="/login" className="btn btn-sm btn-ghost">
+              Log in
+            </Link>
+            <Link href="/login?mode=signup" className="btn btn-sm btn-primary">
+              Sign up
+            </Link>
+          </>
+        )}
       </div>
     </header>
   );

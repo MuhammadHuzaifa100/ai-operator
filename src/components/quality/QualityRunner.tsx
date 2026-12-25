@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { LoginLinks } from '@/components/LoginLinks';
 import { readError, readNdjson } from '@/lib/stream';
 
 type EvalEvent =
@@ -12,7 +13,7 @@ type EvalEvent =
 
 type Item = { name: string; kind: 'ask' | 'extract'; passed: boolean; detail?: string };
 
-export function QualityRunner() {
+export function QualityRunner({ canRun = true }: { canRun?: boolean }) {
   const router = useRouter();
   const [running, setRunning] = useState(false);
   const [total, setTotal] = useState(20);
@@ -67,15 +68,25 @@ export function QualityRunner() {
         This runs 10 ask jobs and 10 extract jobs through the real pipeline, scores them, and saves one row to{' '}
         <span className="mono">evals</span>. Sample files are uploaded once and reused on later runs.
       </p>
-      <button type="button" className="btn btn-primary" onClick={() => void run()} disabled={running}>
-        {running ? (
-          <>
-            <span className="spin" /> Running… {done}/{total}
-          </>
-        ) : (
-          'Run the test set (20 samples)'
-        )}
-      </button>
+      {canRun ? (
+        <button type="button" className="btn btn-primary" onClick={() => void run()} disabled={running}>
+          {running ? (
+            <>
+              <span className="spin" /> Running… {done}/{total}
+            </>
+          ) : (
+            'Run the test set (20 samples)'
+          )}
+        </button>
+      ) : (
+        <div className="banner">
+          <div>
+            <b>Sign in to run the test set.</b>
+            <div style={{ marginTop: 3 }}>The 20-sample test set runs on your account, not a guest session.</div>
+            <LoginLinks />
+          </div>
+        </div>
+      )}
 
       {(running || done > 0) && (
         <>
