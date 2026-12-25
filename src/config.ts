@@ -54,6 +54,7 @@ export const config = {
 
   // --- Cost ---
   dailyCapUsd: envNum('DAILY_COST_CAP_USD', 2),
+  globalDailyCapUsd: envNum('GLOBAL_DAILY_COST_CAP_USD', 10),
 } as const;
 
 export type AppConfig = typeof config;

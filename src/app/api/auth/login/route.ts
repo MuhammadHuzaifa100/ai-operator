@@ -21,7 +21,8 @@ export async function POST(req: Request) {
     const db = getDb();
     const rows = await db.select().from(users).where(eq(users.email, email)).limit(1);
     const user = rows[0];
-    if (!user || !verifyPassword(password, user.passwordHash)) {
+    const passwordOk = user ? await verifyPassword(password, user.passwordHash) : false;
+    if (!user || !passwordOk) {
       return fail('Email or password is incorrect.', 401);
     }
     await setSessionCookie(user.id);

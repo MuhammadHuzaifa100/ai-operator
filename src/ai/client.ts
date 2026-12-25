@@ -203,7 +203,7 @@ type RunInsert = {
 
 async function saveRun(v: RunInsert): Promise<string | null> {
   try {
-    const [row] = await getDb().insert(runs).values(v).returning({ id: runs.id });
+    const [row] = await getDb().insert(runs).values(v as never).returning({ id: runs.id });
     return row?.id ?? null;
   } catch (e) {
     console.error('[runs] could not write run row:', e);
@@ -439,9 +439,15 @@ export async function callModel(opts: CallModelOpts): Promise<CallModelResult> {
     throw new AiError(code, message, { raw: lastRaw || undefined, run: meta });
   };
 
-  // Guard: daily cost cap, checked before any paid call.
+  // Guard: daily cost cap (per user and global), checked before any paid call.
   try {
-    checkDailyCap(await getTodayCostUsd(opts.userId ?? null));
+    checkDailyCap(await getTodayCostUsd(opts.userId ?? null), config.dailyCapUsd, 'user');
+  } catch (e) {
+    if (e instanceof GuardError) return fail('DAILY_CAP', e.message, models[0]);
+    throw e;
+  }
+  try {
+    checkDailyCap(await getTodayCostUsd(null), config.globalDailyCapUsd, 'global');
   } catch (e) {
     if (e instanceof GuardError) return fail('DAILY_CAP', e.message, models[0]);
     throw e;
@@ -465,7 +471,13 @@ export async function callModel(opts: CallModelOpts): Promise<CallModelResult> {
     for (let attempt = 0; attempt <= config.maxRetries; attempt++) {
       // Re-check the daily cap right before each paid call to limit concurrent overshoot.
       try {
-        checkDailyCap(await getTodayCostUsd(opts.userId ?? null));
+        checkDailyCap(await getTodayCostUsd(opts.userId ?? null), config.dailyCapUsd, 'user');
+      } catch (e) {
+        if (e instanceof GuardError) return fail('DAILY_CAP', e.message, model);
+        throw e;
+      }
+      try {
+        checkDailyCap(await getTodayCostUsd(null), config.globalDailyCapUsd, 'global');
       } catch (e) {
         if (e instanceof GuardError) return fail('DAILY_CAP', e.message, model);
         throw e;

@@ -15,6 +15,13 @@
       "when": 1798203991705,
       "tag": "0001_bizarre_flatman",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798205144737,
+      "tag": "0003_gifted_loki",
+      "breakpoints": true
     }
   ]
 }

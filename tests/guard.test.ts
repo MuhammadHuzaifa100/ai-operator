@@ -81,6 +81,14 @@ describe('guard: daily cost cap', () => {
       expect((e as GuardError).code).toBe('DAILY_CAP');
     }
   });
+
+  test('global scope names the global cap in the message', () => {
+    try {
+      checkDailyCap(5, 2, 'global');
+    } catch (e) {
+      expect((e as GuardError).message).toContain('Global daily cost cap');
+    }
+  });
 });
 
 describe('guard: weak match ("I don\'t know" rule)', () => {

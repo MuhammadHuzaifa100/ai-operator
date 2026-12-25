@@ -80,12 +80,17 @@ export function checkStepCount(count: number, max: number = config.maxSteps): vo
   }
 }
 
-/** Rule 5: daily cost cap. Call before every paid model call. */
-export function checkDailyCap(todayCostUsd: number, capUsd: number = config.dailyCapUsd): void {
+/** Rule 5: daily cost cap. Call before every paid model call. scope = 'user' or 'global'. */
+export function checkDailyCap(
+  todayCostUsd: number,
+  capUsd: number = config.dailyCapUsd,
+  scope: 'user' | 'global' = 'user',
+): void {
   if (todayCostUsd >= capUsd) {
+    const label = scope === 'global' ? 'Global daily' : 'Daily';
     throw new GuardError(
       'DAILY_CAP',
-      `Daily cost cap reached: $${todayCostUsd.toFixed(2)} of $${capUsd.toFixed(2)} used today. It resets at midnight UTC.`,
+      `${label} cost cap reached: $${todayCostUsd.toFixed(2)} of $${capUsd.toFixed(2)} used today. It resets at midnight UTC.`,
     );
   }
 }

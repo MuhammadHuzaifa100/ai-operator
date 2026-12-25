@@ -47,20 +47,7 @@ export async function embedTexts(texts: string[], ctx: { jobId?: string | null; 
     const latencyMs = Date.now() - started;
     const costUsd = computeCost(config.embedModel, tokensIn, 0);
     try {
-      await getDb().insert(runs).values({
-        userId,
-        jobId: ctx.jobId ?? null,
-        stepId: null,
-        model: config.embedModel,
-        promptVersion: 'embed',
-        tokensIn,
-        tokensOut: 0,
-        costUsd,
-        latencyMs,
-        status,
-        error,
-        rawOutput: null,
-      });
+      await getDb().insert(runs).values({ userId, jobId: ctx.jobId ?? null, stepId: null, model: config.embedModel, promptVersion: 'embed', tokensIn, tokensOut: 0, costUsd, latencyMs, status, error, rawOutput: null } as never);
     } catch (e) {
       console.error('[runs] could not write embedding run:', e);
     }

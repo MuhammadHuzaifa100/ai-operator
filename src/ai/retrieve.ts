@@ -22,7 +22,7 @@ export async function retrieveChunks(
   opts: { jobId?: string | null; topK?: number } = {},
 ): Promise<{ chunks: RetrievedChunk[]; bestSimilarity: number | null }> {
   const topK = opts.topK ?? config.topK;
-  const [questionVector] = await embedTexts([question], { jobId: opts.jobId ?? null });
+  const [questionVector] = await embedTexts([question], { jobId: opts.jobId ?? null, userId });
   const literal = `[${questionVector.join(',')}]`;
   const distance = sql<number>`${chunks.embedding} <=> ${literal}::vector`;
 
