@@ -1,0 +1,15 @@
+SOLARIS ENERGY PARTNERS
+Grid Storage Review
+Date of report: 2025-05-30
+Period: Q1 2025
+
+Summary
+Battery storage availability averaged 97.3% across the three sites. Revenue from grid services was 1,240,000 USD for the quarter.
+
+Findings
+- Site availability: Northfield 98.1%, Eastport 97.4%, Larkhill 96.4%.
+- Total discharged energy: 41.2 GWh.
+- Unplanned outages: 3, totalling 19 hours.
+
+Conclusion
+Larkhill needs an inverter upgrade before summer peak demand.

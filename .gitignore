@@ -1,0 +1,17 @@
+# dependencies
+node_modules/
+
+# next
+.next/
+out/
+next-env.d.ts
+
+# env — never commit keys
+.env
+.env.*
+!.env.example
+
+# local tooling
+*.log
+.DS_Store
+tsconfig.tsbuildinfo

@@ -1,0 +1,17 @@
+KESTREL PRINT & COPY
+INVOICE
+Invoice number: KP-3391
+Issue date: 2025-11-03
+Due date: 2025-12-03
+Currency: USD
+Bill to: Northwind Logistics, 12 Mall Road, Lahore
+
+Line items:
+Brochure printing, A5, full colour | qty 500 | unit price 0.85 | amount 425.00
+Business cards, matte | qty 1000 | unit price 0.06 | amount 60.00
+Design fee, brochure layout | qty 1 | unit price 120.00 | amount 120.00
+
+Subtotal: 605.00
+Tax (5%): 30.25
+Total: 635.25
+Payment terms: Net 30

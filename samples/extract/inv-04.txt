@@ -1,0 +1,14 @@
+CEDAR IT SERVICES LLC
+Invoice # CIS-1044
+Invoice date: 2025-08-12
+Payment due: 2025-09-11
+Currency: USD
+
+Description | Qty | Rate | Amount
+Cloud hosting, August | 1 | 240.00 | 240.00
+Managed backup, August | 1 | 95.00 | 95.00
+On-site support, hours | 3 | 75.00 | 225.00
+
+Subtotal: 560.00
+Tax: 44.80
+Amount due: 604.80

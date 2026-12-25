@@ -1,0 +1,10 @@
+{"id":"q01","name":"Resume: email address","document":"resume.pdf","question":"What is Ayesha Khan's email address?","answer":"ayesha.khan@example.com","source":"resume.pdf","page":1}
+{"id":"q02","name":"Resume: current title and employer","document":"resume.pdf","question":"What is Ayesha Khan's current job title and employer?","answer":["Senior Data Analyst","Northwind Logistics"],"source":"resume.pdf","page":1}
+{"id":"q03","name":"Resume: university and GPA","document":"resume.pdf","question":"Which university did Ayesha Khan attend, and what GPA did she graduate with?","answer":["University of the Punjab","3.6"],"source":"resume.pdf","page":2}
+{"id":"q04","name":"Resume: 2023 Microsoft certification","document":"resume.pdf","question":"Which Microsoft certification did Ayesha Khan earn in 2023?","answer":"PL-300","source":"resume.pdf","page":2}
+{"id":"q05","name":"Report: Q3 on-time delivery rate","document":"q3-ops-report.pdf","question":"What was the on-time delivery rate in Q3 2025?","answer":"94.2%","source":"q3-ops-report.pdf","page":2}
+{"id":"q06","name":"Report: Q3 cost per shipment","document":"q3-ops-report.pdf","question":"What did cost per shipment fall to in Q3 2025?","answer":"$18.40","source":"q3-ops-report.pdf","page":2}
+{"id":"q07","name":"Report: depot with the highest damage rate","document":"q3-ops-report.pdf","question":"Which depot had the highest damage rate, and what was it?","answer":["Lahore","1.4%"],"source":"q3-ops-report.pdf","page":2}
+{"id":"q08","name":"Report: September scanner outage","document":"q3-ops-report.pdf","question":"What happened in the warehouse scanner outage of 14 September 2025?","answer":["Karachi","3,200"],"source":"q3-ops-report.pdf","page":3}
+{"id":"q09","name":"Report: Q4 targets","document":"q3-ops-report.pdf","question":"What are the Q4 targets for on-time delivery and cost per shipment?","answer":["96.0%","$18.00"],"source":"q3-ops-report.pdf","page":3}
+{"id":"q10","name":"Invoice: total amount due","document":"invoice-2048.pdf","question":"What is the total amount due on invoice INV-2048?","answer":"$4,622.40","source":"invoice-2048.pdf","page":1}

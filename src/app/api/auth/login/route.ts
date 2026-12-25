@@ -1,0 +1,29 @@
+import { eq } from 'drizzle-orm';
+import { getDb } from '@/db';
+import { users } from '@/db/schema';
+import { errorMessage, fail, ok, readJson } from '@/lib/api';
+import { isValidEmail, setSessionCookie, verifyPassword } from '@/lib/auth';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+export async function POST(req: Request) {
+  const body = await readJson(req);
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const password = typeof body.password === 'string' ? body.password : '';
+
+  if (!isValidEmail(email) || !password) return fail('Enter your email and password.');
+
+  try {
+    const db = getDb();
+    const rows = await db.select().from(users).where(eq(users.email, email)).limit(1);
+    const user = rows[0];
+    if (!user || !verifyPassword(password, user.passwordHash)) {
+      return fail('Email or password is incorrect.', 401);
+    }
+    await setSessionCookie(user.id);
+    return ok({ ok: true, email: user.email });
+  } catch (e) {
+    return fail(errorMessage(e), 500);
+  }
+}
