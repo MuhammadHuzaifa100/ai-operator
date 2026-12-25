@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { GUEST_COOKIE, guestEmail, isGuestEmail, isGuestId, trialRemaining } from '../src/lib/trial';
+import { GUEST_COOKIE, guestEmail, isGuestEmail, isGuestId, isGuestUserRow, trialRemaining } from '../src/lib/trial';
 
 describe('guest trial helpers', () => {
   test('cookie name is stable', () => {
@@ -29,5 +29,28 @@ describe('guest trial helpers', () => {
     expect(trialRemaining(45, 30)).toBe(0);
     expect(trialRemaining(-2, 30)).toBe(30);
     expect(trialRemaining(5, 0)).toBe(0);
+  });
+});
+
+describe('isGuestUserRow: a guest cookie never resolves to a real account', () => {
+  const id = '3f6c1a52-7c33-4a4f-9a3e-5f0f5f0a1b2c';
+  const otherId = '9a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c3d';
+
+  test('accepts the matching guest row', () => {
+    expect(isGuestUserRow(id, { id, email: guestEmail(id) })).toBe(true);
+  });
+
+  test('rejects a real user row when the cookie carries that real user id', () => {
+    expect(isGuestUserRow(id, { id, email: 'real.user@example.com' })).toBe(false);
+  });
+
+  test('rejects a guest-format email that belongs to a different id', () => {
+    expect(isGuestUserRow(id, { id, email: guestEmail(otherId) })).toBe(false);
+  });
+
+  test('rejects a row with a different id, and a missing row', () => {
+    expect(isGuestUserRow(id, { id: otherId, email: guestEmail(id) })).toBe(false);
+    expect(isGuestUserRow(id, null)).toBe(false);
+    expect(isGuestUserRow(id, undefined)).toBe(false);
   });
 });

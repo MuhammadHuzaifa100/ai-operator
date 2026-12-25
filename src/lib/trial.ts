@@ -17,6 +17,17 @@ export function isGuestEmail(email: string): boolean {
   return email.endsWith(GUEST_DOMAIN);
 }
 
+/**
+ * True only when the row found for a guest cookie id is that guest's own row.
+ * A real account row is never accepted, even if its id matches the cookie.
+ */
+export function isGuestUserRow(
+  id: string,
+  row: { id: string; email: string } | null | undefined,
+): row is { id: string; email: string } {
+  return Boolean(row && row.id === id && isGuestEmail(row.email) && row.email === guestEmail(id));
+}
+
 /** Free tries remaining for a guest, never below 0. */
 export function trialRemaining(used: number, limit: number): number {
   if (!Number.isFinite(limit) || limit <= 0) return 0;

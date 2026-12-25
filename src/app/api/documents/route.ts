@@ -2,7 +2,7 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import { checkUpload } from '@/ai/guard';
 import { getDb } from '@/db';
 import { chunks, documents } from '@/db/schema';
-import { currentActor, errorMessage, fail, loginRequired, ok, trialBlocked } from '@/lib/api';
+import { currentActor, ensureActor, errorMessage, fail, loginRequired, ok, trialBlocked } from '@/lib/api';
 import { ingestDocument } from '@/ingest/pipeline';
 
 export const runtime = 'nodejs';
@@ -45,7 +45,7 @@ export async function GET() {
 
 /** Upload one file: guard → parse → chunk → embed → store. */
 export async function POST(req: Request) {
-  const actor = await currentActor();
+  const actor = await ensureActor();
   if (!actor) return fail('Not signed in.', 401);
   if (await trialBlocked(actor)) return loginRequired();
   const user = actor.user;

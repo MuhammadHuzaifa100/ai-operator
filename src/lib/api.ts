@@ -1,5 +1,5 @@
 import { getSessionUser, type SessionUser } from '@/lib/auth';
-import { getTrialState, requireApiActor, type Actor } from '@/lib/guest';
+import { getTrialState, readApiActor, requireApiActor, type Actor } from '@/lib/guest';
 
 export function ok(data: unknown, status = 200): Response {
   return Response.json(data, { status });
@@ -14,8 +14,18 @@ export async function currentUser(): Promise<SessionUser | null> {
   return getSessionUser();
 }
 
-/** Signed-in user or the guest for this browser. Route handlers return 401 when it is null. */
+/** Signed-in user or the guest for this browser. Read-only: never creates a guest row. */
 export async function currentActor(): Promise<Actor | null> {
+  try {
+    return await readApiActor();
+  } catch (e) {
+    console.error('[auth] could not resolve the user:', e);
+    return null;
+  }
+}
+
+/** Same as currentActor, but creates the guest row on the first upload or AI job. */
+export async function ensureActor(): Promise<Actor | null> {
   try {
     return await requireApiActor();
   } catch (e) {

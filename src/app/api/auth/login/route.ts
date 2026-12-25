@@ -4,6 +4,7 @@ import { users } from '@/db/schema';
 import { errorMessage, fail, ok, readJson } from '@/lib/api';
 import { isValidEmail, setSessionCookie, verifyPassword } from '@/lib/auth';
 import { claimGuestData, clearGuestCookie, getGuestCookieForClaim } from '@/lib/guest';
+import { isGuestEmail } from '@/lib/trial';
 import { clientKey, rateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
   const password = typeof body.password === 'string' ? body.password : '';
 
-  if (!isValidEmail(email) || !password) return fail('Enter your email and password.');
+  if (!isValidEmail(email) || isGuestEmail(email) || !password) return fail('Enter your email and password.');
 
   try {
     const db = getDb();

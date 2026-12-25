@@ -4,6 +4,7 @@ import { users } from '@/db/schema';
 import { errorMessage, fail, ok, readJson } from '@/lib/api';
 import { hashPassword, isValidEmail, setSessionCookie } from '@/lib/auth';
 import { claimGuestData, clearGuestCookie, getGuestCookieForClaim } from '@/lib/guest';
+import { isGuestEmail } from '@/lib/trial';
 import { clientKey, rateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
   const password = typeof body.password === 'string' ? body.password : '';
 
-  if (!isValidEmail(email)) return fail('Enter a valid email address.');
+  if (!isValidEmail(email) || isGuestEmail(email)) return fail('Enter a valid email address.');
   if (password.length < 8) return fail('The password must be at least 8 characters.');
 
   try {

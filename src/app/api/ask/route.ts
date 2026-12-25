@@ -2,7 +2,7 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import { answerQuestion } from '@/ai/answer';
 import { getDb } from '@/db';
 import { jobs, runs, steps as stepsTable } from '@/db/schema';
-import { currentActor, errorMessage, fail, loginRequired, ok, readJson, trialBlocked } from '@/lib/api';
+import { currentActor, ensureActor, errorMessage, fail, loginRequired, ok, readJson, trialBlocked } from '@/lib/api';
 import { userFacingError } from '@/lib/errors';
 import { truncate } from '@/lib/format';
 import { ndjsonStream } from '@/lib/stream';
@@ -39,7 +39,7 @@ export async function GET() {
 
 /** Ask a question. Streams: job → step → delta* → done | error. */
 export async function POST(req: Request) {
-  const actor = await currentActor();
+  const actor = await ensureActor();
   if (!actor) return fail('Not signed in.', 401);
   if (await trialBlocked(actor)) return loginRequired();
   const user = actor.user;
