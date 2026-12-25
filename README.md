@@ -60,7 +60,7 @@ No keys are in the repo. `.env.local` is git-ignored.
 ### Other scripts
 
 ```bash
-npm run test           # 79 unit tests (bun test)
+npm run test           # 90 unit tests (bun test)
 npm run typecheck      # tsc --noEmit
 npm run build          # production build
 npm run evals          # run the 20-sample test set from the CLI and print the score
@@ -127,7 +127,7 @@ Run it from the Quality page or with `npm run evals`. Each sample is a real job,
 | Check | Result |
 | --- | --- |
 | `tsc --noEmit` | passes |
-| `bun test` | 79 tests pass, 0 fail (parsing real PDFs, chunking, cost maths, schema validation, plan filtering, guard rules, CSV, eval matching) |
+| `bun test` | 90 tests pass, 0 fail (parsing real PDFs, chunking, cost maths, schema validation, plan filtering, guard rules, CSV, eval matching, password hashing, rate limiting) |
 | `next build` | passes |
 | Database migration on Neon Postgres 17 + pgvector | applied |
 | Quality score (20 samples) | **not measured yet** — no model key was configured in this environment. The number appears on the Quality page and in `npm run evals` output once `AI_API_KEY` (or a local Ollama endpoint) is set. |
@@ -167,5 +167,5 @@ src/db/                     schema.ts (Drizzle) · index.ts
 src/app/(app)/              home · ask · extract · workflow · runs · quality · system · models
 src/app/api/                auth · documents · ask · extract · workflow · feedback · evals
 src/components/             UI (client components for the interactive screens)
-tests/                      79 unit tests
+tests/                      90 unit tests
 ```
