@@ -62,14 +62,14 @@ No keys are in the repo. `.env.local` is git-ignored.
 - The landing page at `/` shows the features with **Log in** and **Sign up** in the top-right corner. A visitor can use Ask, Extract and Workflow without an account.
 - Each guest gets an httpOnly cookie (`ao_guest`) with a UUID. The `users` row (`guest-<uuid>@guest.local`, unusable password) is created only on the first upload or AI job — page views never add rows. Data is scoped by `user_id` exactly like a signed-in account.
 - A guest cookie is accepted only when the row is that guest's own row (`guest-<id>@guest.local`); it can never resolve to a real account, and claiming guest data on login/signup follows the same rule. Signup and login reject the `@guest.local` domain.
-- A guest gets `GUEST_TRIAL_LIMIT` tries (default 30). One try = one uploaded file or one AI job. At the limit the API returns `401 LOGIN_REQUIRED` and the UI shows **Log in** / **Create free account** buttons.
+- A guest gets `GUEST_TRIAL_LIMIT` tries (default 30). One try = one completed upload or one completed AI job; failed uploads and failed jobs do not use a try. At the limit the API returns `401 LOGIN_REQUIRED` and the UI shows **Log in** / **Create free account** buttons.
 - Signing up or logging in moves the guest's files, jobs, runs and feedback to the account, then deletes the guest row. The 20-sample Quality test set needs a signed-in account.
 - Where the data lives (Neon Postgres): `users` (email + scrypt password hash, never plain text), `documents` (text + raw bytes), `jobs`, `steps`, `runs` (every model call with cost and latency), `feedback`, `evals`. The session cookie is HMAC-signed with `AUTH_SECRET`.
 
 ### Other scripts
 
 ```bash
-npm run test           # 98 unit tests (bun test)
+npm run test           # 102 unit tests (bun test)
 npm run typecheck      # tsc --noEmit
 npm run build          # production build
 npm run evals          # run the 20-sample test set from the CLI and print the score
@@ -100,7 +100,7 @@ Stack: Next.js (App Router) + TypeScript, Tailwind CSS, Drizzle ORM, Postgres + 
 ## How the AI works
 
 **One client for every feature — `src/ai/client.ts`.**
-`callModel({ promptVersion, messages, tools?, schema?, stream? })` does 5 things every time: loads `prompts/<promptVersion>.md`, calls the model, validates the output against the Zod schema when one is given, retries **once** with the validation error text on a bad reply, and writes a `runs` row (`model`, `prompt_version`, `tokens_in`, `tokens_out`, `cost_usd`, `latency_ms`, `status`, `error`, raw reply). On a provider error it tries the fallback model instead. Different job types are just different callers: `answer.v1`, `extract.v2`, `plan.v1`, `summarise.v1`, `write.v1`.
+`callModel({ promptVersion, messages, tools?, schema?, stream? })` does 5 things every time: loads `prompts/<promptVersion>.md`, calls the model, validates the output against the Zod schema when one is given, retries **once** with the validation error text on a bad reply, and writes a `runs` row (`model`, `prompt_version`, `tokens_in`, `tokens_out`, `cost_usd`, `latency_ms`, `status`, `error`, raw reply). On a provider error it tries the fallback model instead. Different job types are just different callers: `answer.v1`, `extract.v2`, `plan.v1`, `summarise.v1`, `write.v2`.
 
 **Ask (retrieval) — `src/ai/retrieve.ts`, `src/ai/answer.ts`, `src/ingest/chunk.ts`.**
 Documents are split into ~800 token chunks with ~120 tokens of overlap (`chunkText`), embedded (`src/ai/embed.ts`, logged as `prompt_version = "embed"`), and stored in pgvector. A question is embedded and searched for the top 6 chunks by cosine distance. If the best similarity is below `minScore` (default 0.35), the app returns “I don't know” **without a model call**, and records it as a refused run. Otherwise only those chunks are sent, numbered `[1]`..`[6]`, and `prompts/answer.v1.md` requires the model to answer only from them and end with `SOURCES: [n], [n]`. The ids are parsed, kept only if they exist, and shown as source chips (file + page for PDFs, section heading for markdown). If the model says “I don't know”, no citation chips are shown.
@@ -121,7 +121,7 @@ One call returns `{ steps: [{ title, tool, input }] }`. `sanitizePlan` (pure, un
 
 **Cost — `src/ai/cost.ts`.** `computeCost(model, tokensIn, tokensOut)` uses the price table (USD per 1M tokens). Dated model names match by prefix. Unknown/local models cost $0. The Runs page shows the cost of every call, a per-job filter, today's total against the cap, and the Home dashboard shows cost per day.
 
-**Prompts — `/prompts/*.md`.** No prompt text lives in code. `callModel` loads the file named by `promptVersion`; the version string (`answer.v1`, `extract.v2`, `plan.v1`, `summarise.v1`, `write.v1`) is saved on every run.
+**Prompts — `/prompts/*.md`.** No prompt text lives in code. `callModel` loads the file named by `promptVersion`; the version string (`answer.v1`, `extract.v2`, `plan.v1`, `summarise.v1`, `write.v2`) is saved on every run.
 
 ## Quality: the fixed test set
 
@@ -136,7 +136,7 @@ Run it from the Quality page or with `npm run evals`. Each sample is a real job,
 | Check | Result |
 | --- | --- |
 | `tsc --noEmit` | passes |
-| `bun test` | 98 tests pass, 0 fail (parsing real PDFs, chunking, cost maths, schema validation, plan filtering, guard rules, CSV, eval matching, password hashing, rate limiting, guest trial and guest-row checks) |
+| `bun test` | 102 tests pass, 0 fail (parsing real PDFs, chunking, cost maths, schema validation, plan filtering, guard rules, CSV, eval matching, password hashing, rate limiting, guest trial and guest-row checks, export filename safety) |
 | `next build` | passes |
 | Database migration on Neon Postgres 17 + pgvector | applied |
 | Quality score (20 samples) | **not measured yet** — no model key was configured in this environment. The number appears on the Quality page and in `npm run evals` output once `AI_API_KEY` (or a local Ollama endpoint) is set. |
@@ -164,7 +164,7 @@ I have not put numbers here that I did not measure. After `npm run evals`, paste
 ## Repo map
 
 ```
-prompts/                    answer.v1 · extract.v1 · extract.v2 · plan.v1 · summarise.v1 · write.v1
+prompts/                    answer.v1 · extract.v1 · extract.v2 · plan.v1 · summarise.v1 · write.v1 · write.v2
 samples/                    resume.pdf · q3-ops-report.pdf · invoice-2048.pdf · extract/ (10 eval files)
 drizzle/                    SQL migration (enables pgvector)
 scripts/                    migrate · make-samples · seed · run-evals · make-invoice-png.py

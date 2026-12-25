@@ -8,7 +8,9 @@ import { LoginLinks } from '@/components/LoginLinks';
 import { Markdown } from '@/components/Markdown';
 import { RefreshButton } from '@/components/RefreshButton';
 import { StatusBadge } from '@/components/StatusBadge';
+import { downloadText, safeFilename } from '@/lib/download';
 import { fmtDate, timeAgo, truncate } from '@/lib/format';
+import { useDraft } from '@/lib/use-draft';
 import { readError, readNdjson } from '@/lib/stream';
 import type { DocLite } from '@/lib/ui-types';
 import type { PastWorkflowJob } from '@/app/(app)/workflow/page';
@@ -62,7 +64,7 @@ function Spin({ status }: { status: StepStatus }) {
 export function WorkflowView({ documents, past }: { documents: DocLite[]; past: PastWorkflowJob[] }) {
   const router = useRouter();
   const [docs, setDocs] = useState<DocLite[]>(documents);
-  const [goal, setGoal] = useState('');
+  const [goal, setGoal] = useDraft('ao_draft_workflow');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [running, setRunning] = useState(false);
   const [steps, setSteps] = useState<LiveStep[]>([]);
@@ -173,7 +175,8 @@ export function WorkflowView({ documents, past }: { documents: DocLite[]; past: 
         }
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Network error. Try again.');
+      const base = e instanceof Error ? e.message : 'Network error.';
+      setError(`${base} The job may still finish on the server — click Refresh to check.`);
     } finally {
       setRunning(false);
       router.refresh();
@@ -417,6 +420,20 @@ export function WorkflowView({ documents, past }: { documents: DocLite[]; past: 
                   <Link href={`/runs?job=${shownFinal.jobId}`} className="btn-link" style={{ marginLeft: 'auto' }}>
                     Open in Runs →
                   </Link>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    title="Download the final document as a Markdown file"
+                    onClick={() =>
+                      downloadText(
+                        safeFilename(`brief-${shownFinal.jobId.slice(0, 8)}.md`),
+                        shownFinal.output,
+                        'text/markdown;charset=utf-8',
+                      )
+                    }
+                  >
+                    Download .md
+                  </button>
                 </div>
                 <div className="chunk-box" style={{ maxHeight: 'none', padding: '16px 18px' }}>
                   <Markdown text={shownFinal.output} />

@@ -4,7 +4,7 @@
 // it can never resolve to a real account. Signing up or logging in moves the guest's data to the account.
 import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { config } from '@/config';
 import { getDb } from '@/db';
 import { documents, evals, feedback, jobs, runs, users } from '@/db/schema';
@@ -124,11 +124,20 @@ export async function requireApiActor(): Promise<Actor | null> {
   return { user: created, isGuest: true };
 }
 
-/** A try = one uploaded file or one AI job (ask / extract / workflow). */
+/**
+ * A try = one completed upload or one completed AI job (ask / extract / workflow).
+ * Failed jobs and failed uploads do not use a try.
+ */
 export async function getTrialState(userId: string): Promise<TrialState> {
   const db = getDb();
-  const [jobAgg] = await db.select({ n: sql<string>`count(*)` }).from(jobs).where(eq(jobs.userId, userId));
-  const [docAgg] = await db.select({ n: sql<string>`count(*)` }).from(documents).where(eq(documents.userId, userId));
+  const [jobAgg] = await db
+    .select({ n: sql<string>`count(*)` })
+    .from(jobs)
+    .where(and(eq(jobs.userId, userId), eq(jobs.status, 'done'), eq(jobs.isEval, false)));
+  const [docAgg] = await db
+    .select({ n: sql<string>`count(*)` })
+    .from(documents)
+    .where(and(eq(documents.userId, userId), eq(documents.status, 'ready'), eq(documents.isEval, false)));
   const used = Number(jobAgg?.n ?? 0) + Number(docAgg?.n ?? 0);
   const limit = config.guestTrialLimit;
   const remaining = trialRemaining(used, limit);

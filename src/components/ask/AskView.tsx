@@ -7,7 +7,9 @@ import { LoginLinks } from '@/components/LoginLinks';
 import { RefreshButton } from '@/components/RefreshButton';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Thumbs } from '@/components/Thumbs';
+import { downloadText } from '@/lib/download';
 import { chunkSourceLabel, fmtMs } from '@/lib/format';
+import { useDraft } from '@/lib/use-draft';
 import { readError, readNdjson } from '@/lib/stream';
 import type { AskHistoryItem, CitationLite, DocLite, RunEventAsk } from '@/lib/ui-types';
 
@@ -61,7 +63,7 @@ export function AskView({
   const router = useRouter();
   const [docs, setDocs] = useState<DocLite[]>(initialDocuments);
   const [messages, setMessages] = useState<Message[]>(() => initialHistory.map(fromHistory));
-  const [question, setQuestion] = useState('');
+  const [question, setQuestion] = useDraft('ao_draft_ask');
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
@@ -69,15 +71,50 @@ export function AskView({
   const [selected, setSelected] = useState<CitationLite | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
+  const taRef = useRef<HTMLTextAreaElement>(null);
+  const stickRef = useRef(true);
+  const coarseRef = useRef(false);
 
   useEffect(() => {
     setDocs(initialDocuments);
   }, [initialDocuments]);
 
   useEffect(() => {
+    coarseRef.current = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  }, []);
+
+  // Grow the input with its content (up to the CSS max-height), including a restored draft.
+  useEffect(() => {
+    const el = taRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [question]);
+
+  // Follow new output only when the reader is at the bottom; never yank them while they scroll up.
+  useEffect(() => {
     const el = chatRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (el && stickRef.current) el.scrollTop = el.scrollHeight;
   }, [messages]);
+
+  function onChatScroll() {
+    const el = chatRef.current;
+    if (!el) return;
+    stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  }
+
+  function exportThread() {
+    if (messages.length === 0) return;
+    const lines: string[] = ['# AI Operator thread', ''];
+    for (const m of messages) {
+      lines.push('## Question', '', m.question, '', '### Answer', '');
+      lines.push(m.answer || (m.pending ? '(still running)' : m.error ? `(error: ${m.error})` : '(no answer)'), '');
+      if (m.citations.length > 0) {
+        lines.push(`Sources: ${m.citations.map((c) => `[${c.n}] ${chunkSourceLabel(c)}`).join(', ')}`, '');
+      }
+    }
+    downloadText('ai-operator-thread.md', lines.join('\n'), 'text/markdown;charset=utf-8');
+  }
 
   const readyDocs = docs.filter((d) => d.status === 'ready' && d.kind !== 'image');
 
@@ -108,6 +145,7 @@ export function AskView({
     if (!q || busy) return;
     setBanner(null);
     setQuestion('');
+    stickRef.current = true;
     setBusy(true);
     const tempId = `tmp-${Date.now()}`;
     setMessages((m) => [
@@ -162,7 +200,12 @@ export function AskView({
         }
       });
     } catch (e) {
-      patch((m) => ({ ...m, pending: false, error: e instanceof Error ? e.message : 'Network error.' }));
+      const base = e instanceof Error ? e.message : 'Network error.';
+      patch((m) => ({
+        ...m,
+        pending: false,
+        error: `${base} The job may still finish on the server — click Refresh to check.`,
+      }));
     } finally {
       setBusy(false);
       router.refresh();
@@ -260,9 +303,26 @@ export function AskView({
           <div className="head">
             <h2>Thread</h2>
             <span className="tag">{readyDocs.length} searchable files</span>
+            {messages.length > 0 && (
+              <button
+                type="button"
+                className="btn btn-sm btn-ghost"
+                onClick={exportThread}
+                title="Download this thread as Markdown"
+              >
+                Download .md
+              </button>
+            )}
           </div>
 
-          <div className="chat" ref={chatRef}>
+          <div
+            className="chat"
+            ref={chatRef}
+            onScroll={onChatScroll}
+            role="log"
+            aria-live="polite"
+            aria-label="Conversation"
+          >
             {messages.length === 0 && (
               <div className="empty" style={{ textAlign: 'left' }}>
                 <b>Ask a question about your files</b>
@@ -342,12 +402,14 @@ export function AskView({
             }}
           >
             <textarea
+              ref={taRef}
               className="textarea"
               placeholder={readyDocs.length === 0 ? 'Upload a file first, then ask…' : 'Ask a question about your files…'}
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
+                // Desktop: Enter sends, Shift+Enter adds a line. Touch keyboards and IME input: Enter adds a line.
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !coarseRef.current) {
                   e.preventDefault();
                   void ask();
                 }
@@ -360,7 +422,7 @@ export function AskView({
             </button>
           </form>
           <div className="label" style={{ marginTop: 8 }}>
-            enter to send · shift+enter for a new line
+            enter sends on desktop · shift+enter adds a line · enter adds a line on phones
           </div>
         </section>
 

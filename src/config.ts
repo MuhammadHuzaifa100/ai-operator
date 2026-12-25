@@ -28,7 +28,7 @@ export const config = {
     extract: 'extract.v2',
     plan: 'plan.v1',
     summarise: 'summarise.v1',
-    write: 'write.v1',
+    write: 'write.v2',
   },
 
   // --- Retrieval ---
