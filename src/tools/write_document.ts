@@ -6,6 +6,7 @@ import { stripFences } from '@/lib/format';
 export async function writeDocumentStep(opts: {
   jobId: string;
   stepId: string;
+  userId?: string | null;
   goal: string;
   instruction: string;
   material: string;
@@ -25,6 +26,7 @@ export async function writeDocumentStep(opts: {
     stream: opts.stream,
     jobId: opts.jobId,
     stepId: opts.stepId,
+    userId: opts.userId ?? null,
     maxTokens: 2000,
   });
   return { text: stripFences(res.text).trim(), run: res.run };

@@ -152,6 +152,7 @@ export async function createPlan(opts: {
   docs: { id: string; name: string; preview: string }[];
   jobId: string;
   stepId: string | null;
+  userId?: string | null;
 }): Promise<{ plan: Plan; run: RunMeta }> {
   const docLines = opts.docs
     .map((d, i) => `- id: ${d.id} | name: ${d.name} | preview: ${d.preview.replace(/\s+/g, ' ').slice(0, 240) || '(no text)'} | ${i + 1} of ${opts.docs.length}`)
@@ -165,6 +166,7 @@ export async function createPlan(opts: {
     schemaName: 'plan',
     jobId: opts.jobId,
     stepId: opts.stepId,
+    userId: opts.userId ?? null,
     maxTokens: 900,
   });
 

@@ -82,6 +82,7 @@ export async function answerQuestion(opts: {
     const run = await logRefusal({
       jobId: opts.jobId,
       stepId: opts.stepId,
+      userId: opts.userId,
       promptVersion: config.prompts.answer,
       latencyMs: retrievalMs,
       note: `Weak match: best similarity ${bestSimilarity === null ? 'n/a' : bestSimilarity.toFixed(3)} (threshold ${config.minScore}). Refused without a model call.`,
@@ -96,6 +97,7 @@ export async function answerQuestion(opts: {
     stream: opts.stream,
     jobId: opts.jobId,
     stepId: opts.stepId,
+    userId: opts.userId,
   });
 
   const { answer, sources } = parseAnswer(res.text);

@@ -205,6 +205,7 @@ export async function runExtraction(opts: {
     schemaName: def.id,
     jobId: opts.jobId ?? null,
     stepId: opts.stepId ?? null,
+    userId: opts.userId ?? null,
     maxTokens: 1600,
   });
 

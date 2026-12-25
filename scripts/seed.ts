@@ -23,7 +23,7 @@ async function main() {
   if (!user) {
     [user] = await db
       .insert(users)
-      .values({ email: DEMO_EMAIL, passwordHash: hashPassword(DEMO_PASSWORD) })
+      .values({ email: DEMO_EMAIL, passwordHash: await hashPassword(DEMO_PASSWORD) })
       .returning();
     console.log(`Created demo user ${DEMO_EMAIL} / ${DEMO_PASSWORD}`);
   } else {

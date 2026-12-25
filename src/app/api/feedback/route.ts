@@ -1,5 +1,6 @@
+import { and, eq } from 'drizzle-orm';
 import { getDb } from '@/db';
-import { feedback } from '@/db/schema';
+import { feedback, jobs, runs } from '@/db/schema';
 import { currentUser, errorMessage, fail, ok, readJson } from '@/lib/api';
 
 export const runtime = 'nodejs';
@@ -15,7 +16,18 @@ export async function POST(req: Request) {
   if (!runId || rating === null) return fail('Send runId and rating (1 or -1).', 400);
 
   try {
-    await getDb()
+    const db = getDb();
+    const runRows = await db.select({ id: runs.id, userId: runs.userId, jobId: runs.jobId }).from(runs).where(eq(runs.id, runId)).limit(1);
+    const run = runRows[0];
+    if (!run) return fail('Run not found.', 404);
+    let owned = run.userId === user.id;
+    if (!owned && run.jobId) {
+      const jobRows = await db.select({ id: jobs.id }).from(jobs).where(and(eq(jobs.id, run.jobId), eq(jobs.userId, user.id))).limit(1);
+      owned = !!jobRows[0];
+    }
+    if (!owned) return fail('You cannot rate another user\'s run.', 403);
+
+    await db
       .insert(feedback)
       .values({ runId, userId: user.id, rating })
       .onConflictDoUpdate({

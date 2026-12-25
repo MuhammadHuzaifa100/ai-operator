@@ -3,11 +3,14 @@ import { getDb } from '@/db';
 import { users } from '@/db/schema';
 import { errorMessage, fail, ok, readJson } from '@/lib/api';
 import { isValidEmail, setSessionCookie, verifyPassword } from '@/lib/auth';
+import { clientKey, rateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
+  const rl = rateLimit(`login:${clientKey(req)}`, 10, 15 * 60 * 1000);
+  if (!rl.ok) return fail('Too many sign-in attempts. Try again in 15 minutes.', 429);
   const body = await readJson(req);
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
   const password = typeof body.password === 'string' ? body.password : '';

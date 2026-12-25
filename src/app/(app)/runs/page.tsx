@@ -16,7 +16,15 @@ export const dynamic = 'force-dynamic';
 
 async function loadRuns(userId: string, jobFilter: string | null) {
   const db = getDb();
-  const where = jobFilter ? eq(runs.jobId, jobFilter) : undefined;
+  // Make sure the filtered job belongs to this user; otherwise ignore the filter.
+  let safeJobFilter = jobFilter;
+  if (jobFilter) {
+    const owned = await db.select({ id: jobs.id }).from(jobs).where(and(eq(jobs.id, jobFilter), eq(jobs.userId, userId))).limit(1);
+    if (!owned[0]) safeJobFilter = null;
+  }
+  const where = safeJobFilter
+    ? and(eq(runs.jobId, safeJobFilter), eq(runs.userId, userId))
+    : eq(runs.userId, userId);
 
   const rows = await db
     .select({
@@ -61,7 +69,7 @@ async function loadRuns(userId: string, jobFilter: string | null) {
   const [todayAgg] = await db
     .select({ cost: sql<string>`coalesce(sum(${runs.costUsd}), 0)` })
     .from(runs)
-    .where(gte(runs.createdAt, todayStart));
+    .where(and(eq(runs.userId, userId), gte(runs.createdAt, todayStart)));
 
   const jobOptions = await db
     .select({ id: jobs.id, type: jobs.type, title: jobs.title, isEval: jobs.isEval })

@@ -10,9 +10,10 @@ const BATCH = 64;
  * Embed texts with the configured embedding model.
  * Every call is written to `runs` (prompt_version = "embed") so the Runs page shows embedding cost too.
  */
-export async function embedTexts(texts: string[], ctx: { jobId?: string | null } = {}): Promise<number[][]> {
+export async function embedTexts(texts: string[], ctx: { jobId?: string | null; userId?: string | null } = {}): Promise<number[][]> {
   if (texts.length === 0) return [];
   const client = getClient();
+  const userId = ctx.userId ?? null;
   const started = Date.now();
   const out: number[][] = [];
   let tokensIn = 0;
@@ -47,6 +48,7 @@ export async function embedTexts(texts: string[], ctx: { jobId?: string | null }
     const costUsd = computeCost(config.embedModel, tokensIn, 0);
     try {
       await getDb().insert(runs).values({
+        userId,
         jobId: ctx.jobId ?? null,
         stepId: null,
         model: config.embedModel,

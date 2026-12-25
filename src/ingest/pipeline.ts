@@ -55,7 +55,7 @@ export async function ingestDocument(opts: {
       kind: opts.kind,
       status: 'processing',
       text,
-      rawBase64: opts.bytes.toString('base64'),
+      rawBase64: opts.kind === 'image' ? opts.bytes.toString('base64') : null,
       isSample: opts.isSample ?? false,
       isEval: opts.isEval ?? false,
     })
@@ -83,7 +83,7 @@ export async function ingestDocument(opts: {
   try {
     const vectors = await embedTexts(
       sourceChunks.map((c) => c.content),
-      { jobId: opts.jobId ?? null },
+      { jobId: opts.jobId ?? null, userId: opts.userId },
     );
     const rows = sourceChunks.map((c, i) => ({
       documentId,

@@ -112,6 +112,7 @@ export const runs = pgTable(
   'runs',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
     jobId: uuid('job_id').references(() => jobs.id, { onDelete: 'set null' }),
     stepId: uuid('step_id').references(() => steps.id, { onDelete: 'set null' }),
     model: text('model').notNull(),
@@ -125,7 +126,7 @@ export const runs = pgTable(
     rawOutput: text('raw_output'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index('runs_job_idx').on(t.jobId, t.createdAt), index('runs_created_idx').on(t.createdAt)],
+  (t) => [index('runs_user_idx').on(t.userId, t.createdAt), index('runs_job_idx').on(t.jobId, t.createdAt), index('runs_created_idx').on(t.createdAt)],
 );
 
 // feedback — thumbs up / down per run (one per user)

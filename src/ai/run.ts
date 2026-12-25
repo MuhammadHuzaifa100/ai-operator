@@ -89,6 +89,7 @@ export async function runWorkflow(opts: {
       docs: docs.map((d) => ({ id: d.id, name: d.name, preview: (d.text ?? '').trim() })),
       jobId,
       stepId: planRow.id,
+      userId,
     });
     plan = created.plan;
     const planSummary = plan.steps.map((s, i) => `${i + 1}. ${s.title} — ${s.tool}`).join('\n');
@@ -159,6 +160,7 @@ export async function runWorkflow(opts: {
         const res = await summariseStep({
           jobId,
           stepId: row.id,
+          userId,
           instruction: def.input.instruction,
           material: buildMaterial(materials),
           tools: [makeReadDocumentTool(docs)],
@@ -175,6 +177,7 @@ export async function runWorkflow(opts: {
         const res = await writeDocumentStep({
           jobId,
           stepId: row.id,
+          userId,
           goal,
           instruction: def.input.instruction,
           material: buildMaterial(materials),

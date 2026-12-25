@@ -1,4 +1,4 @@
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { formatUsd, priceFor } from '@/ai/cost';
 import { ErrorPanel } from '@/components/ErrorPanel';
 import { RefreshButton } from '@/components/RefreshButton';
@@ -24,7 +24,7 @@ type ModelCard = {
   latencies: number[];
 };
 
-async function loadModel(name: string) {
+async function loadModel(name: string, userId: string) {
   const db = getDb();
   const todayStart = new Date();
   todayStart.setUTCHours(0, 0, 0, 0);
@@ -35,12 +35,12 @@ async function loadModel(name: string) {
       costToday: sql<string>`coalesce(sum(${runs.costUsd}) filter (where ${runs.createdAt} >= ${todayStart}), 0)`,
     })
     .from(runs)
-    .where(eq(runs.model, name));
+    .where(and(eq(runs.userId, userId), eq(runs.model, name)));
 
   const latRows = await db
     .select({ ms: runs.latencyMs })
     .from(runs)
-    .where(eq(runs.model, name))
+    .where(and(eq(runs.userId, userId), eq(runs.model, name)))
     .orderBy(desc(runs.createdAt))
     .limit(50);
 
@@ -83,9 +83,9 @@ export default async function ModelsPage() {
   let cards: ModelCard[];
   try {
     const [main, fallback, embed] = await Promise.all([
-      loadModel(config.model),
-      loadModel(config.fallbackModel),
-      loadModel(config.embedModel),
+      loadModel(config.model, user.id),
+      loadModel(config.fallbackModel, user.id),
+      loadModel(config.embedModel, user.id),
     ]);
     cards = [
       card(config.model, 'answers', 'main', 'Answers, extraction, planning, summaries and the final write.', main),

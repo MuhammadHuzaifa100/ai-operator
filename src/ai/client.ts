@@ -7,7 +7,7 @@ import path from 'node:path';
 import OpenAI from 'openai';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 import type { ZodType, ZodTypeDef } from 'zod';
-import { gte, sql } from 'drizzle-orm';
+import { and, eq, gte, sql } from 'drizzle-orm';
 import { config } from '@/config';
 import { getDb } from '@/db';
 import { runs } from '@/db/schema';
@@ -66,6 +66,7 @@ export type CallModelOpts = {
   onToolCall?: (info: { name: string; args: unknown; result: string }) => void;
   jobId?: string | null;
   stepId?: string | null;
+  userId?: string | null;
   model?: string;
   temperature?: number;
   maxTokens?: number;
@@ -173,17 +174,20 @@ export function getClient(): OpenAI {
 }
 
 /** Total USD spent today (UTC). Used by the daily cap and the dashboard. */
-export async function getTodayCostUsd(): Promise<number> {
+export async function getTodayCostUsd(userId?: string | null): Promise<number> {
   const start = new Date();
   start.setUTCHours(0, 0, 0, 0);
+  const conds = [gte(runs.createdAt, start)];
+  if (userId) conds.push(eq(runs.userId, userId));
   const rows = await getDb()
     .select({ total: sql<string>`coalesce(sum(${runs.costUsd}), 0)` })
     .from(runs)
-    .where(gte(runs.createdAt, start));
+    .where(and(...conds));
   return Number(rows[0]?.total ?? 0);
 }
 
 type RunInsert = {
+  userId: string | null;
   jobId: string | null;
   stepId: string | null;
   model: string;
@@ -211,12 +215,14 @@ async function saveRun(v: RunInsert): Promise<string | null> {
 export async function logRefusal(opts: {
   jobId: string | null;
   stepId: string | null;
+  userId?: string | null;
   promptVersion: string;
   latencyMs: number;
   note: string;
 }): Promise<RunMeta> {
   const model = 'none (retrieval guard)';
   const id = await saveRun({
+    userId: opts.userId ?? null,
     jobId: opts.jobId,
     stepId: opts.stepId,
     model,
@@ -321,6 +327,7 @@ async function invoke(client: OpenAI, o: InvokeOpts): Promise<{ text: string; in
       temperature: o.temperature,
       max_tokens: o.maxTokens,
       stream: true,
+      stream_options: { include_usage: true },
       ...(o.json ? { response_format: { type: 'json_object' as const } } : {}),
     });
     let text = '';
@@ -399,6 +406,7 @@ export async function callModel(opts: CallModelOpts): Promise<CallModelResult> {
     const costUsd = computeCost(v.model, tokensIn, tokensOut);
     const error = v.error ?? null;
     const id = await saveRun({
+      userId: opts.userId ?? null,
       jobId,
       stepId,
       model: v.model,
@@ -433,7 +441,7 @@ export async function callModel(opts: CallModelOpts): Promise<CallModelResult> {
 
   // Guard: daily cost cap, checked before any paid call.
   try {
-    checkDailyCap(await getTodayCostUsd());
+    checkDailyCap(await getTodayCostUsd(opts.userId ?? null));
   } catch (e) {
     if (e instanceof GuardError) return fail('DAILY_CAP', e.message, models[0]);
     throw e;
@@ -455,6 +463,13 @@ export async function callModel(opts: CallModelOpts): Promise<CallModelResult> {
     let movedToFallback = false;
 
     for (let attempt = 0; attempt <= config.maxRetries; attempt++) {
+      // Re-check the daily cap right before each paid call to limit concurrent overshoot.
+      try {
+        checkDailyCap(await getTodayCostUsd(opts.userId ?? null));
+      } catch (e) {
+        if (e instanceof GuardError) return fail('DAILY_CAP', e.message, model);
+        throw e;
+      }
       let res: { text: string; inTok: number; outTok: number };
       try {
         res = await invoke(client, {

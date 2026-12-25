@@ -43,7 +43,8 @@ async function loadSystem(userId: string): Promise<{ nodes: SystemNode[]; runnin
       errorsToday: sql<string>`count(*) filter (where ${runs.createdAt} >= ${todayStart} and ${runs.status} = 'error')`,
       embedToday: sql<string>`count(*) filter (where ${runs.createdAt} >= ${todayStart} and ${runs.promptVersion} = 'embed')`,
     })
-    .from(runs);
+    .from(runs)
+    .where(eq(runs.userId, userId));
 
   const [runningAgg] = await db
     .select({ n: sql<string>`count(*)` })
@@ -64,29 +65,32 @@ async function loadSystem(userId: string): Promise<{ nodes: SystemNode[]; runnin
     jobId: runs.jobId,
   };
 
-  const embedRuns = await db.select(runCols).from(runs).where(eq(runs.promptVersion, 'embed')).orderBy(desc(runs.createdAt)).limit(3);
+  const embedRuns = await db.select(runCols).from(runs).where(and(eq(runs.userId, userId), eq(runs.promptVersion, 'embed'))).orderBy(desc(runs.createdAt)).limit(3);
   const refusedRuns = await db
     .select(runCols)
     .from(runs)
-    .where(and(eq(runs.promptVersion, config.prompts.answer), eq(runs.status, 'refused')))
+    .where(and(eq(runs.userId, userId), eq(runs.promptVersion, config.prompts.answer), eq(runs.status, 'refused')))
     .orderBy(desc(runs.createdAt))
     .limit(3);
   const chatRuns = await db
     .select(runCols)
     .from(runs)
     .where(
-      inArray(runs.promptVersion, [
-        config.prompts.answer,
-        config.prompts.extract,
-        config.prompts.plan,
-        config.prompts.summarise,
-        config.prompts.write,
-      ]),
+      and(
+        eq(runs.userId, userId),
+        inArray(runs.promptVersion, [
+          config.prompts.answer,
+          config.prompts.extract,
+          config.prompts.plan,
+          config.prompts.summarise,
+          config.prompts.write,
+        ]),
+      ),
     )
     .orderBy(desc(runs.createdAt))
     .limit(3);
-  const errorRuns = await db.select(runCols).from(runs).where(eq(runs.status, 'error')).orderBy(desc(runs.createdAt)).limit(3);
-  const allRuns = await db.select(runCols).from(runs).orderBy(desc(runs.createdAt)).limit(3);
+  const errorRuns = await db.select(runCols).from(runs).where(and(eq(runs.userId, userId), eq(runs.status, 'error'))).orderBy(desc(runs.createdAt)).limit(3);
+  const allRuns = await db.select(runCols).from(runs).where(eq(runs.userId, userId)).orderBy(desc(runs.createdAt)).limit(3);
 
   const runningJobs = Number(runningAgg?.n ?? 0);
   const live = runningJobs > 0;

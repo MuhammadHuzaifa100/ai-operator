@@ -54,7 +54,8 @@ async function loadDashboard(userId: string) {
     .select({
       today: sql<string>`coalesce(sum(${runs.costUsd}) filter (where ${runs.createdAt} >= ${todayStart}), 0)`,
     })
-    .from(runs);
+    .from(runs)
+    .where(eq(runs.userId, userId));
 
   const [jobCost] = await db
     .select({ total: sql<string>`coalesce(sum(${runs.costUsd}), 0)` })
@@ -65,7 +66,7 @@ async function loadDashboard(userId: string) {
   const latencyRows = await db
     .select({ v: runs.latencyMs })
     .from(runs)
-    .where(and(ne(runs.status, 'refused'), gt(runs.latencyMs, 0)))
+    .where(and(eq(runs.userId, userId), ne(runs.status, 'refused'), gt(runs.latencyMs, 0)))
     .orderBy(desc(runs.createdAt))
     .limit(50);
 
@@ -82,7 +83,7 @@ async function loadDashboard(userId: string) {
       cost: sql<string>`coalesce(sum(${runs.costUsd}), 0)`,
     })
     .from(runs)
-    .where(gte(runs.createdAt, since))
+    .where(and(eq(runs.userId, userId), gte(runs.createdAt, since)))
     .groupBy(sql`1`);
 
   const dailyMap = new Map(dailyRows.map((r) => [r.day, Number(r.cost)]));

@@ -5,6 +5,7 @@ import { callModel, type RunMeta, type ToolDef } from '@/ai/client';
 export async function summariseStep(opts: {
   jobId: string;
   stepId: string;
+  userId?: string | null;
   instruction: string;
   material: string;
   stream?: (text: string) => void;
@@ -25,6 +26,7 @@ export async function summariseStep(opts: {
     onToolCall: opts.onToolCall,
     jobId: opts.jobId,
     stepId: opts.stepId,
+    userId: opts.userId ?? null,
   });
   return { text: res.text.trim(), run: res.run };
 }
