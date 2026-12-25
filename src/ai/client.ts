@@ -162,7 +162,7 @@ export function getClient(): OpenAI {
   if (!config.aiApiKey) {
     throw new GuardError(
       'NO_API_KEY',
-      'AI_API_KEY is not set. Add a key to .env.local, or set AI_BASE_URL to a local OpenAI-compatible server (for example Ollama at http://localhost:11434/v1) with any AI_API_KEY value.',
+      'AI_API_KEY is not set. Add a key to .env.local. Free option: Google AI Studio (Gemini API). For another OpenAI-compatible endpoint, also set AI_BASE_URL and the model names.',
     );
   }
   return new OpenAI({
@@ -264,6 +264,13 @@ type InvokeOpts = {
 };
 
 async function invoke(client: OpenAI, o: InvokeOpts): Promise<{ text: string; inTok: number; outTok: number }> {
+  // Optional provider hint. Gemini's OpenAI-compatible API maps reasoning_effort to its thinking level,
+  // which keeps thinking tokens from eating the reply budget.
+  // (The SDK type lists only low/medium/high; Gemini also accepts "minimal".)
+  const effort: { reasoning_effort?: 'low' | 'medium' | 'high' } = config.aiReasoningEffort
+    ? { reasoning_effort: config.aiReasoningEffort as 'low' | 'medium' | 'high' }
+    : {};
+
   // 1. Native tool calling: the model asks for tools, we run them and call again, until it answers with text.
   if (o.tools && o.tools.length > 0) {
     const toolDefs: OpenAI.Chat.Completions.ChatCompletionTool[] = o.tools.map((t) => ({
@@ -281,6 +288,7 @@ async function invoke(client: OpenAI, o: InvokeOpts): Promise<{ text: string; in
         tool_choice: 'auto',
         temperature: o.temperature,
         max_tokens: o.maxTokens,
+        ...effort,
       });
       inTok += r.usage?.prompt_tokens ?? estimateTokens(JSON.stringify(messages));
       const msg = r.choices[0]?.message;
@@ -329,6 +337,7 @@ async function invoke(client: OpenAI, o: InvokeOpts): Promise<{ text: string; in
       stream: true,
       stream_options: { include_usage: true },
       ...(o.json ? { response_format: { type: 'json_object' as const } } : {}),
+      ...effort,
     });
     let text = '';
     let inTok = 0;
@@ -359,6 +368,7 @@ async function invoke(client: OpenAI, o: InvokeOpts): Promise<{ text: string; in
     temperature: o.temperature,
     max_tokens: o.maxTokens,
     ...(o.json ? { response_format: { type: 'json_object' as const } } : {}),
+    ...effort,
   });
   const text = r.choices[0]?.message?.content ?? '';
   return {

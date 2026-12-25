@@ -15,6 +15,8 @@ export const config = {
   // --- AI provider (OpenAI-compatible) ---
   aiApiKey: process.env.AI_API_KEY?.trim() ?? '',
   aiBaseUrl: process.env.AI_BASE_URL?.trim() || undefined,
+  // Optional. Gemini's OpenAI-compatible API maps this to its thinking level ("minimal", "low", ...).
+  aiReasoningEffort: process.env.AI_REASONING_EFFORT?.trim() || undefined,
   model: process.env.AI_MODEL?.trim() || 'gpt-4.1-mini',
   fallbackModel: process.env.AI_FALLBACK_MODEL?.trim() || 'gpt-4.1-nano',
   embedModel: process.env.AI_EMBED_MODEL?.trim() || 'text-embedding-3-small',

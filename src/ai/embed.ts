@@ -23,7 +23,13 @@ export async function embedTexts(texts: string[], ctx: { jobId?: string | null; 
   try {
     for (let i = 0; i < texts.length; i += BATCH) {
       const batch = texts.slice(i, i + BATCH).map((t) => t.replace(/\s+/g, ' ').trim().slice(0, 8000) || '.');
-      const res = await client.embeddings.create({ model: config.embedModel, input: batch });
+      // Ask for the size the database column expects. OpenAI's default is 1536; models with other defaults
+      // (for example gemini-embedding-001 at 3072) need this to return 1536 numbers.
+      const res = await client.embeddings.create({
+        model: config.embedModel,
+        input: batch,
+        dimensions: config.embeddingDims,
+      });
       const sorted = [...res.data].sort((a, b) => a.index - b.index);
       for (const d of sorted) out.push(d.embedding as number[]);
       tokensIn += res.usage?.prompt_tokens ?? batch.reduce((n, t) => n + estimateTokens(t), 0);

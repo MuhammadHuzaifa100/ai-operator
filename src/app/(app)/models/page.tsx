@@ -259,9 +259,12 @@ export default async function ModelsPage() {
                 empty for OpenAI, or point it at any OpenAI-compatible API.
               </p>
               <p style={{ margin: 0 }}>
-                <b>Local (no key):</b> run Ollama and set <span className="mono">AI_BASE_URL=http://localhost:11434/v1</span>,{' '}
-                <span className="mono">AI_MODEL=qwen2.5:7b-instruct</span>, <span className="mono">AI_FALLBACK_MODEL=qwen2.5:7b-instruct</span>.
-                Local models cost $0 in the price table.
+                <b>Free:</b> get a Google AI Studio key (Gemini API free tier, no card), then set{' '}
+                <span className="mono">AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/</span>,{' '}
+                <span className="mono">AI_MODEL=gemini-3.8-flash</span>,{' '}
+                <span className="mono">AI_FALLBACK_MODEL=gemini-3.5-flash-lite</span>,{' '}
+                <span className="mono">AI_EMBED_MODEL=gemini-embedding-001</span>,{' '}
+                <span className="mono">AI_REASONING_EFFORT=minimal</span>. Free-tier content is used to improve Google products.
               </p>
             </div>
           </section>

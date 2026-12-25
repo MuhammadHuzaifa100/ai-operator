@@ -49,13 +49,22 @@ Environment variables (`.env.example`):
 | `DATABASE_URL` | Neon Postgres connection string. |
 | `AUTH_SECRET` | Random string used to sign the session cookie (8+ characters). |
 | `AI_API_KEY` | Key for the model provider (any non-empty value for a local server). |
-| `AI_BASE_URL` | Optional. Empty = OpenAI. Set to `http://localhost:11434/v1` for Ollama. |
-| `AI_MODEL` | Main model (default `gpt-4.1-mini`). |
-| `AI_FALLBACK_MODEL` | Fallback model used on a provider error (default `gpt-4.1-nano`). |
-| `AI_EMBED_MODEL` | Embedding model (default `text-embedding-3-small`, 1536 dims). |
+| `AI_BASE_URL` | Optional. Empty = OpenAI. For the free Gemini API tier: `https://generativelanguage.googleapis.com/v1beta/openai/`. Any OpenAI-compatible endpoint works. |
+| `AI_MODEL` | Main model (default `gpt-4.1-mini`; Gemini free tier: `gemini-3.8-flash`). |
+| `AI_FALLBACK_MODEL` | Fallback model used on a provider error (default `gpt-4.1-nano`; Gemini free tier: `gemini-3.5-flash-lite`). |
+| `AI_EMBED_MODEL` | Embedding model (default `text-embedding-3-small`; Gemini free tier: `gemini-embedding-001`). Every model must return 1536 numbers — the app asks for 1536 dimensions. |
+| `AI_REASONING_EFFORT` | Optional. `minimal` or `low` for Gemini 3.x models, so thinking does not eat the reply tokens. |
 | `DAILY_COST_CAP_USD` | Daily spend cap (default `2`). |
 
 No keys are in the repo. `.env.local` is git-ignored.
+
+### Free model provider (Gemini API free tier)
+
+1. Open https://aistudio.google.com/apikey with a Google account. No card is needed. Create an API key.
+2. Set the six values above: `AI_API_KEY=<key>`, `AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/`, `AI_MODEL=gemini-3.8-flash`, `AI_FALLBACK_MODEL=gemini-3.5-flash-lite`, `AI_EMBED_MODEL=gemini-embedding-001`, `AI_REASONING_EFFORT=minimal`.
+3. The free tier has daily request limits per project. Google uses free-tier prompts and replies to improve its products, and reviewers may read them — do not use it for private documents. The paid tier removes this.
+
+On Vercel, add the same names under Settings → Environment Variables (Production), then redeploy.
 
 ## Accounts and guest mode
 
