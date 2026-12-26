@@ -261,7 +261,7 @@ export default async function ModelsPage() {
               <p style={{ margin: 0 }}>
                 <b>Free:</b> get a Google AI Studio key (Gemini API free tier, no card), then set{' '}
                 <span className="mono">AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/</span>,{' '}
-                <span className="mono">AI_MODEL=gemini-3.8-flash</span>,{' '}
+                <span className="mono">AI_MODEL=gemini-3.5-flash</span>,{' '}
                 <span className="mono">AI_FALLBACK_MODEL=gemini-3.5-flash-lite</span>,{' '}
                 <span className="mono">AI_EMBED_MODEL=gemini-embedding-001</span>,{' '}
                 <span className="mono">AI_REASONING_EFFORT=minimal</span>. Free-tier content is used to improve Google products.
